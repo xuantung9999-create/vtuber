@@ -13,7 +13,8 @@ import { encodeFace } from './encode'
 const Q0: Quat = [0.599, 0.777, 0.049, -0.188]
 const T0: Vec3 = [1, 1, 8]
 
-type Pose = Angles & { eyeOpenLeft: number; eyeOpenRight: number; mouthOpen: number }
+type Arm = 'down' | 'side' | 'up'
+type Pose = Angles & { eyeOpenLeft: number; eyeOpenRight: number; mouthOpen: number; armLeft?: Arm; armRight?: Arm }
 
 const REST: Pose = { yaw: 0, pitch: 0, roll: 0, eyeOpenLeft: 1, eyeOpenRight: 1, mouthOpen: 0 }
 
@@ -30,11 +31,34 @@ const POSES: Record<string, Pose> = {
   blinkLeft: { ...REST, eyeOpenLeft: 0 },
   blinkRight: { ...REST, eyeOpenRight: 0 },
   mouthOpen: { ...REST, mouthOpen: 1 },
+  armLeftSide: { ...REST, armLeft: 'side' },
+  armRightSide: { ...REST, armRight: 'side' },
+  armsUp: { ...REST, armLeft: 'up', armRight: 'up' },
 }
 
 const socket = createSocket('udp4')
 
+// Khuỷu và cổ tay trong toạ độ ảnh: [ra ngoài, xuống dưới] so với vai.
+const ARMS: Record<Arm, [number, number][]> = {
+  down: [[0, 0.25], [0, 0.5]],
+  side: [[0.25, 0], [0.5, 0]],
+  up: [[0.2, -0.1], [0.2, -0.35]],
+}
+
+function sendBody(p: Pose) {
+  const shoulder = (out: 1 | -1) => [0.9 + 0.2 * out, 0.6, 0, 1]
+  const joint = (out: 1 | -1, arm: Arm, i: number) => {
+    const [dx, dy] = ARMS[arm][i]!
+    return [0.9 + 0.2 * out + dx * out, 0.6 + dy, 0, 1]
+  }
+  const left = p.armLeft ?? 'down'
+  const right = p.armRight ?? 'down'
+  const lm = [shoulder(1), shoulder(-1), joint(1, left, 0), joint(-1, right, 0), joint(1, left, 1), joint(-1, right, 1)]
+  socket.send(JSON.stringify({ lm }), 11574, '127.0.0.1')
+}
+
 function sendPose(p: Pose) {
+  sendBody(p)
   const q = quatFromHead(quatFromAngles(p), Q0)
   socket.send(encodeFace({ ...p, q, t: T0 }), 11573, '127.0.0.1')
 }

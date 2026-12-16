@@ -12,6 +12,7 @@ export function toFaceState(face: RawFace, calibration: Calibration, seq: number
     eyeOpenLeft: clamp(face.eyeOpenLeft, 0, 1),
     eyeOpenRight: clamp(face.eyeOpenRight, 0, 1),
     mouthOpen: clamp(face.mouthOpen, 0, 1),
+    body: null,
   }
 }
 
@@ -24,5 +25,6 @@ export function restState(seq: number): FaceState {
     eyeOpenLeft: 1,
     eyeOpenRight: 1,
     mouthOpen: 0,
+    body: null,
   }
 }

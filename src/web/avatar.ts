@@ -107,7 +107,6 @@ export function createAvatar(canvas: HTMLCanvasElement, pixelRatio: number, onNo
       apply(vrm, toAvatarPose(motion, {
         mirror: config.mirror,
         vrm0: vrm.meta.metaVersion === '0',
-        armAngle: config.armAngle,
         moveGain: config.moveGain,
       }))
       vrm.update(delta)

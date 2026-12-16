@@ -10,6 +10,15 @@ export type FaceState = {
   eyeOpenLeft: number // của người thật, 0..1
   eyeOpenRight: number
   mouthOpen: number // 0..1
+  body: BodyState | null // null khi không bám được thân
+}
+
+export type ArmState = { z: number; elbow: number } // radian, VRM 1.0
+export type BodyState = {
+  left: ArmState | null // của người thật; null khi không thấy khuỷu tay
+  right: ArmState | null
+  torsoRoll: number // độ
+  torsoYaw: number
 }
 
 export type Calibration = { q: Quat; t: Vec3 }
@@ -17,6 +26,7 @@ export type Calibration = { q: Quat; t: Vec3 }
 export type Config = {
   model: string
   mirror: boolean
+  body: boolean
   timeoutMs: number
   eyeClosed: number
   eyeOpen: number
@@ -33,6 +43,7 @@ export type ServerStatus = {
   packetsPerSec: number
   tracking: boolean
   calibrated: boolean
+  body: boolean
   models: string[]
 }
 

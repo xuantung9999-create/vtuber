@@ -28,6 +28,16 @@ Không thêm webcam đang dùng cho tracker làm source trong OBS: hai chương 
 | Mắt không nhắm hẳn | Kéo **Ngưỡng nhắm mắt** lên |
 | Mắt lim dim khi đang mở | Kéo **Ngưỡng mở mắt** xuống |
 
+## Bám tay
+
+`start.cmd` chạy `trackers/pose/capture.py`: đọc webcam một lần, đưa hình cho OpenSeeFace (mặt) và MediaPipe (vai, khuỷu, cổ tay).
+
+- Khuỷu tay phải nằm trong khung hình webcam, không thì tay avatar hạ xuống.
+- Tay giơ lên, hạ xuống và gập khuỷu về phía trước. Chưa đưa được cả cánh tay ra trước hay sau, chưa có ngón tay.
+- Tắt trong trang control bằng ô **Bám tay**.
+
+Phần giải góc tay lấy từ [sunya9/vrm-camera](https://github.com/sunya9/vrm-camera) (MIT), xem `src/shared/arm.ts`.
+
 ## Đổi camera
 
 Liệt kê camera, rồi sửa dòng `set CAMERA=0` trong `start.cmd`:
@@ -54,7 +64,11 @@ git -C vendor/OpenSeeFace checkout 50c09741897010faad721a218b2bbe14ecad6251
 $env:UV_PYTHON_INSTALL_DIR = "$PWD\vendor\uv-python"
 cd vendor/OpenSeeFace
 uv sync --locked
+cd ../../trackers/pose
+uv sync --locked
 cd ../..
+curl.exe -L -o vendor/pose_landmarker_full.task https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task
+(Get-FileHash vendor/pose_landmarker_full.task).Hash   # 5134A3AAD27A58B93DA0088D431F366DA362B44E3CCFBE3462B3827A839011B1
 npm ci
 ```
 

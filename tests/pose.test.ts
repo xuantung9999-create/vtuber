@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { toAvatarPose, type MotionPose } from '../src/web/pose'
 
-const m: MotionPose = { yaw: 20, pitch: 10, roll: 5, dx: 0.5, dy: 0.2, eyeLeft: 0, eyeRight: 1, mouth: 0.6, breath: 0 }
-const base = { mirror: false, vrm0: false, armAngle: 1.2, moveGain: 0.2 }
+const m: MotionPose = { yaw: 20, pitch: 10, roll: 5, dx: 0.5, dy: 0.2, eyeLeft: 0, eyeRight: 1, mouth: 0.6, breath: 0,
+  leftArmZ: -1.2, leftElbow: -0.3, rightArmZ: 0.4, rightElbow: 1, torsoRoll: 4, torsoYaw: 6 }
+const base = { mirror: false, vrm0: false, moveGain: 0.2 }
 
 describe('toAvatarPose', () => {
   it('soi gương đổi yaw, roll, dx và hai mắt', () => {
@@ -14,6 +15,14 @@ describe('toAvatarPose', () => {
     expect([plain.blinkLeft, plain.blinkRight]).toEqual([1, 0])
     // Người thật nhắm mắt trái -> avatar nhắm blinkRight.
     expect([mirrored.blinkLeft, mirrored.blinkRight]).toEqual([0, 1])
+  })
+
+  it('soi gương đổi tay: tay phải người thật sang tay trái avatar', () => {
+    const plain = toAvatarPose(m, base)
+    const mirrored = toAvatarPose(m, { ...base, mirror: true })
+    const flip = ([x, y, z, w]: number[]) => [x!, -y!, -z!, w!]
+    flip(plain.bones.rightUpperArm).forEach((v, i) => expect(mirrored.bones.leftUpperArm[i]).toBeCloseTo(v, 10))
+    flip(plain.bones.rightLowerArm).forEach((v, i) => expect(mirrored.bones.leftLowerArm[i]).toBeCloseTo(v, 10))
   })
 
   it('VRM 0.x: (x, y, z, w) -> (-x, y, -z, w), tay đổi dấu', () => {

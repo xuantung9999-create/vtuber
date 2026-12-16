@@ -4,14 +4,16 @@ import { createServer } from 'node:http'
 import { dirname, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { WebSocket, WebSocketServer } from 'ws'
+import { parseBodyPacket, toBodyState } from '../shared/body'
 import { DEFAULT_CONFIG, mergeConfig } from '../shared/config'
 import { parsePacket, type RawFace } from '../shared/packet'
 import { restState, toFaceState } from '../shared/state'
 import { averageQuat } from '../shared/transform'
-import type { Calibration, ClientMessage, Config, FaceState, ServerMessage, Vec3 } from '../shared/types'
+import type { BodyState, Calibration, ClientMessage, Config, FaceState, ServerMessage, Vec3 } from '../shared/types'
 import { allowedRequest, PORT } from './security'
 
 const UDP_PORT = 11573
+const BODY_PORT = 11574
 const HOST = '127.0.0.1'
 const CALIBRATION_FRAMES = 15
 
@@ -43,6 +45,8 @@ let state: FaceState = restState(seq)
 let lastFaceAt = 0
 let packetCount = 0
 let packetsPerSec = 0
+let body: BodyState | null = null
+let lastBodyAt = 0
 
 const models = () => (existsSync(modelDir) ? readdirSync(modelDir).filter((f) => f.toLowerCase().endsWith('.vrm')) : [])
 
@@ -105,7 +109,13 @@ function broadcast(message: ServerMessage) {
 
 const status = (): ServerMessage => ({
   type: 'status',
-  status: { packetsPerSec, tracking: state.tracking, calibrated: config.calibration !== null, models: models() },
+  status: {
+    packetsPerSec,
+    tracking: state.tracking,
+    calibrated: config.calibration !== null,
+    body: body !== null,
+    models: models(),
+  },
 })
 
 function calibrate() {
@@ -149,15 +159,33 @@ udp.on('message', (data) => {
   recent.push(face)
   if (recent.length > CALIBRATION_FRAMES) recent.shift()
   autoCalibration ??= { q: face.q, t: face.t }
-  state = toFaceState(face, config.calibration ?? autoCalibration, ++seq)
+  state = { ...toFaceState(face, config.calibration ?? autoCalibration, ++seq), body }
   broadcast({ type: 'state', state })
+})
+
+// Còn mặt thì thân đi kèm gói mặt; mất mặt thì gói thân tự đẩy trạng thái.
+function setBody(next: BodyState | null) {
+  body = next
+  if (state.tracking) return
+  state = { ...restState(++seq), body }
+  broadcast({ type: 'state', state })
+}
+
+const bodyUdp = createSocket('udp4')
+bodyUdp.on('message', (data) => {
+  const points = parseBodyPacket(data)
+  if (!points) return
+  lastBodyAt = performance.now()
+  setBody(config.body ? toBodyState(points) : null)
 })
 
 // Mất mặt thì tracker không gửi gì, nên phải tự phát hiện.
 setInterval(() => {
-  if (!state.tracking || performance.now() - lastFaceAt < config.timeoutMs) return
+  const now = performance.now()
+  if (body && now - lastBodyAt >= config.timeoutMs) setBody(null)
+  if (!state.tracking || now - lastFaceAt < config.timeoutMs) return
   recent.length = 0
-  state = restState(++seq)
+  state = { ...restState(++seq), body }
   broadcast({ type: 'state', state })
   broadcast(status())
 }, 50)
@@ -178,7 +206,9 @@ udp.on('error', fail(`Không mở được UDP ${UDP_PORT}`))
 server.on('error', fail(`Không mở được cổng ${PORT}`))
 wss.on('error', () => {})
 
+bodyUdp.on('error', fail(`Không mở được UDP ${BODY_PORT}`))
 udp.bind(UDP_PORT, HOST)
+bodyUdp.bind(BODY_PORT, HOST)
 server.listen(PORT, HOST, () => {
   console.log(`Avatar (cho OBS):  http://${HOST}:${PORT}/`)
   console.log(`Bảng điều khiển:   http://${HOST}:${PORT}/control`)

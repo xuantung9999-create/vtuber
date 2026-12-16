@@ -9,7 +9,7 @@
     "build": "vite build",
     "start": "tsx src/server/index.ts",
     "fake": "tsx tools/fake-tracker.ts",
-    "test": "vitest run --root .",
+    "test": "vitest run --root . tests",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
