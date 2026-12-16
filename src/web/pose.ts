@@ -9,10 +9,10 @@ export type MotionPose = Angles & {
   eyeRight: number
   mouth: number
   breath: number // radian
-  leftArmZ: number // radian, VRM 1.0
-  leftElbow: number
-  rightArmZ: number
-  rightElbow: number
+  leftUpper: Quat // xương VRM 1.0
+  leftLower: Quat
+  rightUpper: Quat
+  rightLower: Quat
   torsoRoll: number // độ
   torsoYaw: number
 }
@@ -35,8 +35,6 @@ const MOVE_LIMIT = 0.15 // mét
 
 const limit = (v: number) => Math.min(MOVE_LIMIT, Math.max(-MOVE_LIMIT, v))
 const aboutX = (a: number): Quat => [Math.sin(a / 2), 0, 0, Math.cos(a / 2)]
-const aboutY = (a: number): Quat => [0, Math.sin(a / 2), 0, Math.cos(a / 2)]
-const aboutZ = (a: number): Quat => [0, 0, Math.sin(a / 2), Math.cos(a / 2)]
 
 /** Nơi DUY NHẤT xử lý soi gương và khác biệt giữa VRM 0.x với 1.0. */
 export function toAvatarPose(m: MotionPose, o: PoseOptions): AvatarPose {
@@ -48,10 +46,11 @@ export function toAvatarPose(m: MotionPose, o: PoseOptions): AvatarPose {
       pitch: m.pitch * share,
       roll: (m.roll - m.torsoRoll) * side * share,
     })
-  // Soi gương: tay phải của người thật điều khiển tay trái avatar, góc đổi dấu.
+  // Soi gương: tay phải của người thật điều khiển tay trái avatar, phép xoay lật qua mặt phẳng X.
+  const flip = ([x, y, z, w]: Quat): Quat => [x, -y, -z, w]
   const arms = o.mirror
-    ? { lz: -m.rightArmZ, le: -m.rightElbow, rz: -m.leftArmZ, re: -m.leftElbow }
-    : { lz: m.leftArmZ, le: m.leftElbow, rz: m.rightArmZ, re: m.rightElbow }
+    ? { lu: flip(m.rightUpper), ll: flip(m.rightLower), ru: flip(m.leftUpper), rl: flip(m.leftLower) }
+    : { lu: m.leftUpper, ll: m.leftLower, ru: m.rightUpper, rl: m.rightLower }
   // VRM 0.x: (x, y, z, w) -> (-x, y, -z, w), áp dụng sau bước soi gương.
   const fix = ([x, y, z, w]: Quat): Quat => (o.vrm0 ? [-x, y, -z, w] : [x, y, z, w])
   return {
@@ -60,10 +59,10 @@ export function toAvatarPose(m: MotionPose, o: PoseOptions): AvatarPose {
       neck: fix(head(1 - HEAD_SHARE)),
       chest: fix(aboutX(m.breath)),
       spine: fix(quatFromAngles({ yaw: m.torsoYaw * side, pitch: 0, roll: m.torsoRoll * side })),
-      leftUpperArm: fix(aboutZ(arms.lz)),
-      rightUpperArm: fix(aboutZ(arms.rz)),
-      leftLowerArm: fix(aboutY(arms.le)),
-      rightLowerArm: fix(aboutY(arms.re)),
+      leftUpperArm: fix(arms.lu),
+      rightUpperArm: fix(arms.ru),
+      leftLowerArm: fix(arms.ll),
+      rightLowerArm: fix(arms.rl),
     },
     position: [limit(m.dx * o.moveGain) * side, limit(m.dy * o.moveGain)],
     blinkLeft: 1 - (o.mirror ? m.eyeRight : m.eyeLeft),

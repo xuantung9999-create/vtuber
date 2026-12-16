@@ -1,15 +1,23 @@
 import { anglesFromQuat, clamp, eyeCurve, limitHead, pairEyes, smoothing } from '../shared/motion'
-import type { Config, FaceState } from '../shared/types'
+import { normalize } from '../shared/transform'
+import type { Config, FaceState, Quat } from '../shared/types'
 import type { MotionPose } from './pose'
 
 const REST_SPEED = 4 // về tư thế nghỉ trong khoảng 1 giây
 const BLINK_SECONDS = 0.15
 const ARM_SPEED = 10
 
+/** Nội suy quaternion theo đường ngắn. */
+function blend(from: Quat, to: Quat, k: number): Quat {
+  const sign = from[0] * to[0] + from[1] * to[1] + from[2] * to[2] + from[3] * to[3] < 0 ? -1 : 1
+  return normalize(from.map((v, i) => v + (sign * to[i]! - v) * k) as Quat)
+}
+
 export function createAnimator() {
   const pose: MotionPose = {
     yaw: 0, pitch: 0, roll: 0, dx: 0, dy: 0, eyeLeft: 1, eyeRight: 1, mouth: 0, breath: 0,
-    leftArmZ: -1.2, leftElbow: 0, rightArmZ: 1.2, rightElbow: 0, torsoRoll: 0, torsoYaw: 0,
+    leftUpper: [0, 0, -0.565, 0.825], leftLower: [0, 0, 0, 1],
+    rightUpper: [0, 0, 0.565, 0.825], rightLower: [0, 0, 0, 1], torsoRoll: 0, torsoYaw: 0,
   }
   let follow = 0 // 0 = nghỉ, 1 = đang bám mặt
   let time = 0
@@ -52,16 +60,18 @@ export function createAnimator() {
 
     // Không thấy tay thì hạ về tư thế nghỉ.
     const body = face?.body
-    const arms = {
-      leftArmZ: body?.left?.z ?? -config.armAngle,
-      leftElbow: body?.left?.elbow ?? 0,
-      rightArmZ: body?.right?.z ?? config.armAngle,
-      rightElbow: body?.right?.elbow ?? 0,
-      torsoRoll: body?.torsoRoll ?? 0,
-      torsoYaw: body?.torsoYaw ?? 0,
-    }
     const armK = smoothing(body ? ARM_SPEED : REST_SPEED, delta)
-    for (const key of Object.keys(arms) as (keyof typeof arms)[]) pose[key] += (arms[key] - pose[key]) * armK
+    const rest = (z: number): Quat => [0, 0, Math.sin(z / 2), Math.cos(z / 2)]
+    const straight: Quat = [0, 0, 0, 1]
+    const arms = {
+      leftUpper: body?.left?.upper ?? rest(-config.armAngle),
+      leftLower: body?.left?.lower ?? straight,
+      rightUpper: body?.right?.upper ?? rest(config.armAngle),
+      rightLower: body?.right?.lower ?? straight,
+    }
+    for (const key of Object.keys(arms) as (keyof typeof arms)[]) pose[key] = blend(pose[key], arms[key], armK)
+    pose.torsoRoll += ((body?.torsoRoll ?? 0) - pose.torsoRoll) * armK
+    pose.torsoYaw += ((body?.torsoYaw ?? 0) - pose.torsoYaw) * armK
     pose.breath = Math.sin(time * Math.PI * 0.5) * 0.02 * (1 - follow)
     return pose
   }

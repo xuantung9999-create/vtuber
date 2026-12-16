@@ -54,7 +54,8 @@ function sendBody(p: Pose) {
   const left = p.armLeft ?? 'down'
   const right = p.armRight ?? 'down'
   const lm = [shoulder(1), shoulder(-1), joint(1, left, 0), joint(-1, right, 0), joint(1, left, 1), joint(-1, right, 1)]
-  socket.send(JSON.stringify({ lm }), 11574, '127.0.0.1')
+  const w = lm.map(([x, y, z]) => [x! - 0.9, y! - 0.6, z!])
+  socket.send(JSON.stringify({ lm, w }), 11574, '127.0.0.1')
 }
 
 function sendPose(p: Pose) {

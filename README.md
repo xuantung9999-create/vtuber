@@ -33,10 +33,10 @@ Không thêm webcam đang dùng cho tracker làm source trong OBS: hai chương 
 `start.cmd` chạy `trackers/pose/capture.py`: đọc webcam một lần, đưa hình cho OpenSeeFace (mặt) và MediaPipe (vai, khuỷu, cổ tay).
 
 - Khuỷu tay phải nằm trong khung hình webcam, không thì tay avatar hạ xuống.
-- Tay giơ lên, hạ xuống và gập khuỷu về phía trước. Chưa đưa được cả cánh tay ra trước hay sau, chưa có ngón tay.
+- Cánh tay và cẳng tay đi theo hướng 3D. Chiều sâu do một webcam đoán nên kém chính xác hơn trái/phải, lên/xuống. Chưa có cổ tay và ngón tay.
 - Tắt trong trang control bằng ô **Bám tay**.
 
-Phần giải góc tay lấy từ [sunya9/vrm-camera](https://github.com/sunya9/vrm-camera) (MIT), xem `src/shared/arm.ts`.
+Phần nghiêng, xoay thân lấy từ [sunya9/vrm-camera](https://github.com/sunya9/vrm-camera) (MIT), xem `src/shared/arm.ts`.
 
 ## Đổi camera
 

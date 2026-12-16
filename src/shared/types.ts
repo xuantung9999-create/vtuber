@@ -13,7 +13,7 @@ export type FaceState = {
   body: BodyState | null // null khi không bám được thân
 }
 
-export type ArmState = { z: number; elbow: number } // radian, VRM 1.0
+export type ArmState = { upper: Quat; lower: Quat } // xương VRM 1.0
 export type BodyState = {
   left: ArmState | null // của người thật; null khi không thấy khuỷu tay
   right: ArmState | null

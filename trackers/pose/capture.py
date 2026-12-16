@@ -93,7 +93,8 @@ def track_pose(latest):
             points = [
                 [marks[i].x * aspect, marks[i].y, marks[i].z * aspect, marks[i].visibility] for i in POINTS
             ]
-            sock.sendto(json.dumps({"lm": points}).encode(), ("127.0.0.1", 11574))
+            world = [[p.x, p.y, p.z] for p in (result.pose_world_landmarks[0][i] for i in POINTS)]
+            sock.sendto(json.dumps({"lm": points, "w": world}).encode(), ("127.0.0.1", 11574))
 
 
 def main():

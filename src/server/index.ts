@@ -173,10 +173,10 @@ function setBody(next: BodyState | null) {
 
 const bodyUdp = createSocket('udp4')
 bodyUdp.on('message', (data) => {
-  const points = parseBodyPacket(data)
-  if (!points) return
+  const packet = parseBodyPacket(data)
+  if (!packet) return
   lastBodyAt = performance.now()
-  setBody(config.body ? toBodyState(points) : null)
+  setBody(config.body ? toBodyState(packet) : null)
 })
 
 // Mất mặt thì tracker không gửi gì, nên phải tự phát hiện.

@@ -1,6 +1,9 @@
 /*
- * solveArm và phần roll/yaw của solveSpine lấy từ sunya9/vrm-camera,
- * src/lib/arm-solver.ts, commit 17e314f29534025960defa07a89e001e45ca41e1.
+ * Đổi hướng cánh tay 3D thành quaternion cho xương VRM 1.0 (chưa soi gương).
+ * Hệ trục của avatar: +X là bên trái avatar, +Y lên, +Z ra trước.
+ *
+ * solveSpine lấy từ sunya9/vrm-camera, src/lib/arm-solver.ts,
+ * commit 17e314f29534025960defa07a89e001e45ca41e1.
  *
  * MIT License
  * Copyright (c) 2026 sunya
@@ -24,31 +27,66 @@
  * SOFTWARE.
  */
 import { clamp } from './motion'
+import { conjugate, multiply, normalize } from './transform'
+import type { Quat, Vec3 } from './types'
 
 export type Point = { x: number; y: number; z: number; visibility: number }
-
-export function solveArm(shoulder: Point, elbow: Point, wrist: Point, isLeft: boolean) {
-  const dx = elbow.x - shoulder.x
-  const dy = elbow.y - shoulder.y
-  const armAngle = Math.atan2(isLeft ? dx : -dx, dy)
-  const upperArmZ = isLeft
-    ? clamp(-(armAngle - Math.PI / 2), -Math.PI / 2, Math.PI / 2)
-    : clamp(armAngle - Math.PI / 2, -Math.PI / 2, Math.PI / 2)
-
-  const upper = [elbow.x - shoulder.x, elbow.y - shoulder.y, elbow.z - shoulder.z] as const
-  const lower = [wrist.x - elbow.x, wrist.y - elbow.y, wrist.z - elbow.z] as const
-  const dot =
-    (upper[0] * lower[0] + upper[1] * lower[1] + upper[2] * lower[2]) /
-    ((Math.hypot(...upper) + 1e-6) * (Math.hypot(...lower) + 1e-6))
-  const bend = Math.acos(clamp(dot, -1, 1)) * 1.3
-  const lowerArmY = isLeft ? clamp(-bend, -2.5, 0) : clamp(bend, 0, 2.5)
-
-  return { upperArmZ, lowerArmY }
-}
 
 export function solveSpine(leftShoulder: Point, rightShoulder: Point) {
   return {
     roll: clamp((rightShoulder.y - leftShoulder.y) * 0.5, -0.15, 0.15),
     yaw: clamp(rightShoulder.z - leftShoulder.z, -0.3, 0.3),
   }
+}
+
+const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+const cross = (a: Vec3, b: Vec3): Vec3 => [
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
+]
+const scale = (a: Vec3, s: number): Vec3 => [a[0] * s, a[1] * s, a[2] * s]
+const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
+const unit = (a: Vec3): Vec3 => scale(a, 1 / (Math.hypot(...a) || 1))
+
+export function rotate(q: Quat, v: Vec3): Vec3 {
+  const p = multiply(multiply(q, [v[0], v[1], v[2], 0]), conjugate(q))
+  return [p[0], p[1], p[2]]
+}
+
+/** Xoay ngắn nhất đưa hướng `from` tới `to` (cả hai đã chuẩn hóa). */
+function between(from: Vec3, to: Vec3): Quat {
+  const d = dot(from, to)
+  if (d < -0.9999) return [0, 1, 0, 0] // ngược hẳn: quay 180 độ quanh trục đứng
+  const [x, y, z] = cross(from, to)
+  return normalize([x, y, z, 1 + d])
+}
+
+/** Xoay góc `angle` quanh trục đã chuẩn hóa. */
+function around(axis: Vec3, angle: number): Quat {
+  const s = Math.sin(angle / 2)
+  return [axis[0] * s, axis[1] * s, axis[2] * s, Math.cos(angle / 2)]
+}
+
+/**
+ * Góc hai xương từ hướng cánh tay (vai -> khuỷu) và cẳng tay (khuỷu -> cổ tay).
+ * Ở tư thế chữ T, khuỷu gập ra trước; độ xoắn cánh tay được chọn để giữ đúng điều đó.
+ */
+export function armRotations(upperDir: Vec3, lowerDir: Vec3 | null, isLeft: boolean): { upper: Quat; lower: Quat } {
+  const rest: Vec3 = [isLeft ? 1 : -1, 0, 0]
+  const u = unit(upperDir)
+  let upper = between(rest, u)
+  if (!lowerDir) return { upper, lower: [0, 0, 0, 1] }
+
+  const f = unit(lowerDir)
+  const bend = add(f, scale(u, -dot(f, u))) // phần cẳng tay lệch khỏi trục cánh tay
+  const amount = Math.hypot(...bend)
+  const forward = rotate(upper, [0, 0, 1])
+  if (amount > 1e-3) {
+    const n = unit(bend)
+    const twist = Math.atan2(dot(cross(forward, n), u), dot(forward, n))
+    // Tay gần thẳng thì hướng gập không đáng tin, chỉ xoắn một phần.
+    upper = multiply(around(u, twist * clamp((amount - 0.1) / 0.3, 0, 1)), upper)
+  }
+  return { upper, lower: between(rest, unit(rotate(conjugate(upper), f))) }
 }
