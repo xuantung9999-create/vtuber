@@ -1,0 +1,46 @@
+export type Quat = [number, number, number, number] // x, y, z, w
+export type Vec3 = [number, number, number]
+
+/** Dữ liệu server gửi sang web. */
+export type FaceState = {
+  seq: number // tăng dần, bỏ gói cũ hơn
+  tracking: boolean // false khi mất mặt
+  head: Quat // sau hiệu chỉnh, CHƯA soi gương
+  offset: [number, number] // dx, dy sau hiệu chỉnh, CHƯA soi gương
+  eyeOpenLeft: number // của người thật, 0..1
+  eyeOpenRight: number
+  mouthOpen: number // 0..1
+}
+
+export type Calibration = { q: Quat; t: Vec3 }
+
+export type Config = {
+  model: string
+  mirror: boolean
+  timeoutMs: number
+  eyeClosed: number
+  eyeOpen: number
+  headGain: number
+  mouthGain: number
+  moveGain: number
+  headSpeed: number
+  faceSpeed: number
+  armAngle: number
+  calibration: Calibration | null
+}
+
+export type ServerStatus = {
+  packetsPerSec: number
+  tracking: boolean
+  calibrated: boolean
+  models: string[]
+}
+
+export type ServerMessage =
+  | { type: 'state'; state: FaceState }
+  | { type: 'config'; config: Config }
+  | { type: 'status'; status: ServerStatus }
+
+export type ClientMessage =
+  | { type: 'setConfig'; patch: Partial<Config> }
+  | { type: 'calibrate' }

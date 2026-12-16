@@ -1,0 +1,14 @@
+{
+  "model": "VRM1_Constraint_Twist_Sample.vrm",
+  "mirror": true,
+  "timeoutMs": 500,
+  "eyeClosed": 0.2,
+  "eyeOpen": 0.8,
+  "headGain": 1,
+  "mouthGain": 1,
+  "moveGain": 0.15,
+  "headSpeed": 12,
+  "faceSpeed": 30,
+  "armAngle": 1.2,
+  "calibration": null
+}
