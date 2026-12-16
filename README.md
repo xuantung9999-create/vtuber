@@ -33,7 +33,7 @@ Không thêm webcam đang dùng cho tracker làm source trong OBS: hai chương 
 `start.cmd` chạy `trackers/pose/capture.py`: đọc webcam một lần, đưa hình cho OpenSeeFace (mặt) và MediaPipe (vai, khuỷu, cổ tay).
 
 - Khuỷu tay phải nằm trong khung hình webcam, không thì tay avatar hạ xuống.
-- Cánh tay và cẳng tay đi theo hướng 3D. Chiều sâu do một webcam đoán nên kém chính xác hơn trái/phải, lên/xuống. Chưa có cổ tay và ngón tay.
+- Cánh tay và cẳng tay đi theo hướng 3D. Chiều sâu do một webcam đoán nên kém chính xác hơn trái/phải, lên/xuống. Cổ tay và ngón tay chỉ bám khi bàn tay hiện rõ trong hình; ngón chỉ co duỗi, chưa xoè/khép.
 - Tắt trong trang control bằng ô **Bám tay**.
 
 Phần nghiêng, xoay thân lấy từ [sunya9/vrm-camera](https://github.com/sunya9/vrm-camera) (MIT), xem `src/shared/arm.ts`.
@@ -69,6 +69,8 @@ uv sync --locked
 cd ../..
 curl.exe -L -o vendor/pose_landmarker_full.task https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task
 (Get-FileHash vendor/pose_landmarker_full.task).Hash   # 5134A3AAD27A58B93DA0088D431F366DA362B44E3CCFBE3462B3827A839011B1
+curl.exe -L -o vendor/hand_landmarker.task https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+(Get-FileHash vendor/hand_landmarker.task).Hash        # FBC2A30080C3C557093B5DDFC334698132EB341044CCEE322CCF8BCF3607CDE1
 npm ci
 ```
 

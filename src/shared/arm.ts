@@ -68,6 +68,16 @@ function around(axis: Vec3, angle: number): Quat {
   return [axis[0] * s, axis[1] * s, axis[2] * s, Math.cos(angle / 2)]
 }
 
+/** Xoay đưa trục chính tới `main`, rồi xoắn quanh nó cho trục phụ sát `side` nhất. */
+export function alignBasis(restMain: Vec3, restSide: Vec3, main: Vec3, side: Vec3): Quat {
+  const u = unit(main)
+  const swing = between(restMain, u)
+  const n = unit(add(side, scale(u, -dot(side, u))))
+  const from = rotate(swing, restSide)
+  const twist = Math.atan2(dot(cross(from, n), u), dot(from, n))
+  return multiply(around(u, twist), swing)
+}
+
 /**
  * Góc hai xương từ hướng cánh tay (vai -> khuỷu) và cẳng tay (khuỷu -> cổ tay).
  * Ở tư thế chữ T, khuỷu gập ra trước; độ xoắn cánh tay được chọn để giữ đúng điều đó.

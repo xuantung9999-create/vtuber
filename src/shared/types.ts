@@ -13,7 +13,9 @@ export type FaceState = {
   body: BodyState | null // null khi không bám được thân
 }
 
-export type ArmState = { upper: Quat; lower: Quat } // xương VRM 1.0
+/** fingers: độ gập (radian), 5 ngón x 3 khớp: cái, trỏ, giữa, áp út, út. */
+export type HandState = { wrist: Quat; fingers: number[] }
+export type ArmState = { upper: Quat; lower: Quat; hand: HandState | null } // xương VRM 1.0
 export type BodyState = {
   left: ArmState | null // của người thật; null khi không thấy khuỷu tay
   right: ArmState | null

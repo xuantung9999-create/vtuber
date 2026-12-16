@@ -22,6 +22,8 @@ ROOT = Path(__file__).resolve().parents[2]
 TRACKER_DIR = ROOT / "vendor" / "OpenSeeFace"
 TRACKER_PYTHON = TRACKER_DIR / ".venv" / "Scripts" / "python.exe"
 MODEL = ROOT / "vendor" / "pose_landmarker_full.task"
+HAND_MODEL = ROOT / "vendor" / "hand_landmarker.task"
+HAND_NEAR = 0.2  # ban tay cach co tay cua pose xa hon the (tinh theo chieu cao hinh) thi bo
 WIDTH, HEIGHT, FPS = 640, 360, 30
 POSE_INTERVAL = 1 / 12  # tay khong can nhanh nhu mat; chay du 30 lan/giay lam bam mat tut fps
 POINTS = (11, 12, 13, 14, 15, 16)  # vai, khuyu, co tay: trai roi phai cua nguoi that
@@ -67,7 +69,29 @@ def feed_face_tracker(latest, process):
             return
 
 
+def match_hands(result, points, aspect):
+    """Ghep ban tay vao tay trai/phai theo co tay cua pose, khong dua vao nhan Left/Right."""
+    pairs = []
+    for h, marks in enumerate(result.hand_landmarks):
+        for side in (0, 1):
+            wrist = points[4 + side]
+            distance = ((marks[0].x * aspect - wrist[0]) ** 2 + (marks[0].y - wrist[1]) ** 2) ** 0.5
+            if distance < HAND_NEAR:
+                pairs.append((distance, h, side))
+    hands, used = [None, None], set()
+    for _, h, side in sorted(pairs):
+        if h not in used and hands[side] is None:
+            used.add(h)
+            hands[side] = [[p.x, p.y, p.z] for p in result.hand_world_landmarks[h]]
+    return hands
+
+
 def track_pose(latest):
+    hand_options = vision.HandLandmarkerOptions(
+        base_options=BaseOptions(model_asset_path=str(HAND_MODEL)),
+        running_mode=vision.RunningMode.VIDEO,
+        num_hands=2,
+    )
     options = vision.PoseLandmarkerOptions(
         base_options=BaseOptions(model_asset_path=str(MODEL)),
         running_mode=vision.RunningMode.VIDEO,
@@ -77,7 +101,8 @@ def track_pose(latest):
     aspect = WIDTH / HEIGHT
     seen = 0
     last_ms = 0
-    with vision.PoseLandmarker.create_from_options(options) as landmarker:
+    with vision.PoseLandmarker.create_from_options(options) as landmarker, \
+            vision.HandLandmarker.create_from_options(hand_options) as hand_landmarker:
         while True:
             time.sleep(max(0.0, last_ms / 1000 + POSE_INTERVAL - time.monotonic()))
             frame, seen = latest.wait(seen)
@@ -85,7 +110,8 @@ def track_pose(latest):
                 return
             rgb =cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
             last_ms = max(last_ms + 1, int(time.monotonic() * 1000))
-            result = landmarker.detect_for_video(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), last_ms)
+            image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
+            result = landmarker.detect_for_video(image, last_ms)
             if not result.pose_landmarks:
                 continue
             marks = result.pose_landmarks[0]
@@ -94,7 +120,8 @@ def track_pose(latest):
                 [marks[i].x * aspect, marks[i].y, marks[i].z * aspect, marks[i].visibility] for i in POINTS
             ]
             world = [[p.x, p.y, p.z] for p in (result.pose_world_landmarks[0][i] for i in POINTS)]
-            sock.sendto(json.dumps({"lm": points, "w": world}).encode(), ("127.0.0.1", 11574))
+            hands = match_hands(hand_landmarker.detect_for_video(image, last_ms), points, aspect)
+            sock.sendto(json.dumps({"lm": points, "w": world, "h": hands}).encode(), ("127.0.0.1", 11574))
 
 
 def main():
@@ -102,7 +129,7 @@ def main():
     parser.add_argument("-c", "--camera", type=int, default=0)
     args = parser.parse_args()
 
-    for path in (TRACKER_PYTHON, MODEL):
+    for path in (TRACKER_PYTHON, MODEL, HAND_MODEL):
         if not path.exists():
             sys.exit(f"Thieu {path}. Xem README.")
 

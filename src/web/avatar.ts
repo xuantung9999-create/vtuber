@@ -1,4 +1,4 @@
-import { VRMLoaderPlugin, VRMUtils, type VRM } from '@pixiv/three-vrm'
+import { VRMLoaderPlugin, VRMUtils, type VRM, type VRMHumanBoneName } from '@pixiv/three-vrm'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { DEFAULT_CONFIG } from '../shared/config'
@@ -74,7 +74,7 @@ export function createAvatar(canvas: HTMLCanvasElement, pixelRatio: number, onNo
 
   function apply(model: VRM, pose: AvatarPose) {
     for (const [name, q] of Object.entries(pose.bones)) {
-      model.humanoid.getNormalizedBoneNode(name as keyof AvatarPose['bones'])?.quaternion.set(...q)
+      model.humanoid.getNormalizedBoneNode(name as VRMHumanBoneName)?.quaternion.set(...q)
     }
     model.scene.position.set(pose.position[0], pose.position[1], 0)
     const expressions = model.expressionManager

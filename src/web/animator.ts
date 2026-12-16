@@ -1,4 +1,5 @@
 import { anglesFromQuat, clamp, eyeCurve, limitHead, pairEyes, smoothing } from '../shared/motion'
+import { RELAXED_CURL } from '../shared/hand'
 import { normalize } from '../shared/transform'
 import type { Config, FaceState, Quat } from '../shared/types'
 import type { MotionPose } from './pose'
@@ -18,6 +19,8 @@ export function createAnimator() {
     yaw: 0, pitch: 0, roll: 0, dx: 0, dy: 0, eyeLeft: 1, eyeRight: 1, mouth: 0, breath: 0,
     leftUpper: [0, 0, -0.565, 0.825], leftLower: [0, 0, 0, 1],
     rightUpper: [0, 0, 0.565, 0.825], rightLower: [0, 0, 0, 1], torsoRoll: 0, torsoYaw: 0,
+    leftHand: [0, 0, 0, 1], rightHand: [0, 0, 0, 1],
+    leftFingers: Array<number>(15).fill(RELAXED_CURL), rightFingers: Array<number>(15).fill(RELAXED_CURL),
   }
   let follow = 0 // 0 = nghỉ, 1 = đang bám mặt
   let time = 0
@@ -68,6 +71,13 @@ export function createAnimator() {
       leftLower: body?.left?.lower ?? straight,
       rightUpper: body?.right?.upper ?? rest(config.armAngle),
       rightLower: body?.right?.lower ?? straight,
+      leftHand: body?.left?.hand?.wrist ?? straight,
+      rightHand: body?.right?.hand?.wrist ?? straight,
+    }
+    const handK = smoothing(body ? ARM_SPEED * 1.5 : REST_SPEED, delta)
+    for (const side of ['left', 'right'] as const) {
+      const curls = body?.[side]?.hand?.fingers
+      pose[`${side}Fingers`] = pose[`${side}Fingers`].map((v, i) => v + ((curls?.[i] ?? RELAXED_CURL) - v) * handK)
     }
     for (const key of Object.keys(arms) as (keyof typeof arms)[]) pose[key] = blend(pose[key], arms[key], armK)
     pose.torsoRoll += ((body?.torsoRoll ?? 0) - pose.torsoRoll) * armK

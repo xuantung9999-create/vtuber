@@ -3,7 +3,8 @@ import { toAvatarPose, type MotionPose } from '../src/web/pose'
 
 const m: MotionPose = { yaw: 20, pitch: 10, roll: 5, dx: 0.5, dy: 0.2, eyeLeft: 0, eyeRight: 1, mouth: 0.6, breath: 0,
   leftUpper: [0, 0, -0.6, 0.8], leftLower: [0, -0.6, 0, 0.8], rightUpper: [0.6, 0, 0, 0.8], rightLower: [0, 0.6, 0, 0.8],
-  torsoRoll: 4, torsoYaw: 6 }
+  torsoRoll: 4, torsoYaw: 6,
+  leftHand: [0.2, 0, 0, 0.98], rightHand: [0, 0.2, 0, 0.98], leftFingers: Array<number>(15).fill(1), rightFingers: Array<number>(15).fill(0) }
 const base = { mirror: false, vrm0: false, moveGain: 0.2 }
 
 describe('toAvatarPose', () => {
