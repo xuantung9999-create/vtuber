@@ -23,6 +23,7 @@ TRACKER_DIR = ROOT / "vendor" / "OpenSeeFace"
 TRACKER_PYTHON = TRACKER_DIR / ".venv" / "Scripts" / "python.exe"
 MODEL = ROOT / "vendor" / "pose_landmarker_full.task"
 WIDTH, HEIGHT, FPS = 640, 360, 30
+POSE_INTERVAL = 1 / 12  # tay khong can nhanh nhu mat; chay du 30 lan/giay lam bam mat tut fps
 POINTS = (11, 12, 13, 14, 15, 16)  # vai, khuyu, co tay: trai roi phai cua nguoi that
 
 
@@ -78,10 +79,11 @@ def track_pose(latest):
     last_ms = 0
     with vision.PoseLandmarker.create_from_options(options) as landmarker:
         while True:
+            time.sleep(max(0.0, last_ms / 1000 + POSE_INTERVAL - time.monotonic()))
             frame, seen = latest.wait(seen)
             if frame is None:
                 return
-            rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+            rgb =cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
             last_ms = max(last_ms + 1, int(time.monotonic() * 1000))
             result = landmarker.detect_for_video(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb), last_ms)
             if not result.pose_landmarks:
