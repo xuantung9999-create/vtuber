@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Điều khiển avatar</title>
+    <style>
+      body { margin: 0; padding: 16px; font: 14px system-ui, sans-serif; background: #16181d; color: #e8e8e8; }
+      main { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+      canvas { width: 420px; height: 420px; border-radius: 8px;
+        background: repeating-conic-gradient(#3a3d45 0 25%, #2c2f36 0 50%) 0 0 / 24px 24px; }
+      section { flex: 1; min-width: 300px; max-width: 460px; }
+      #status { font-size: 16px; font-weight: 600; }
+      .hint { color: #f2c14e; }
+      label { display: grid; grid-template-columns: 170px 1fr 44px; gap: 8px; align-items: center; margin: 6px 0; }
+      button { padding: 8px 16px; font: inherit; cursor: pointer; }
+      meter { width: 120px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <canvas id="avatar"></canvas>
+      <section>
+        <p id="status">Đang nối server…</p>
+        <p id="notice" class="hint"></p>
+        <p class="hint">Mới bật tracker: hãy chớp mắt và há miệng thật rõ vài lần để nó học khuôn mặt bạn.</p>
+        <p><button id="calibrate">Hiệu chỉnh (nhìn thẳng rồi bấm)</button></p>
+        <p>
+          Mắt trái <meter id="eyeLeft"></meter> Mắt phải <meter id="eyeRight"></meter><br />
+          Miệng <meter id="mouth"></meter>
+        </p>
+        <label>Nhân vật <select id="model"></select><span></span></label>
+        <label>Soi gương <input id="mirror" type="checkbox" /><span></span></label>
+        <div id="sliders"></div>
+      </section>
+    </main>
+    <script type="module" src="./control.ts"></script>
+  </body>
+</html>
