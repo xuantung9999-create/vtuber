@@ -23,13 +23,14 @@ export function normalize([x, y, z, w]: Quat): Quat {
 /** Góc đầu cho avatar VRM 1.0, không soi gương (mục 4.3 của CLAUDE.md). */
 export function headFromQuat(q: Quat, q0: Quat): Quat {
   const [x, y, z, w] = multiply(conjugate(normalize(q)), normalize(q0))
-  return [-y, x, z, w]
+  // Khác mục 4.3 ở dấu x, y: đo trên mặt thật (góc so với vị trí mũi) thấy ngẩng/cúi và trái/phải bị ngược.
+  return [y, -x, z, w]
 }
 
 /** Phép ngược của headFromQuat, dùng cho tracker giả. */
 export function quatFromHead(head: Quat, q0: Quat): Quat {
   const [x, y, z, w] = head
-  return multiply(normalize(q0), conjugate([y, -x, z, w]))
+  return multiply(normalize(q0), conjugate([-y, x, z, w]))
 }
 
 /** dx sang phải khung hình, dy lên trên. */

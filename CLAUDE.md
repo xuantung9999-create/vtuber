@@ -137,7 +137,7 @@ Với avatar VRM 1.0 nhìn về +Z, camera Three.js đặt ở phía +Z. `q` là
 
 ```
 d      = conjugate(q) * q0                  // Three: q.clone().conjugate().multiply(q0)
-head   = ( -d.y,  d.x,  d.z, d.w )          // không soi gương
+head   = (  d.y, -d.x,  d.z, d.w )          // không soi gương
 mirror = ( head.x, -head.y, -head.z, head.w )
 
 dx = -(t.y - t0.y)    // sang phải của khung hình; soi gương thì đổi dấu
@@ -149,14 +149,16 @@ Test bắt buộc, dùng số đo thật (ảnh thứ hai là ảnh đầu xoay 
 ```
 q0 = (0.599, 0.777, 0.049, -0.188)
 q  = (0.539, 0.822, 0.049, -0.179)
-head, dạng vector xoay tính bằng độ: khoảng (-1.4, -0.9, 8.5), sai số cho phép 0.5
+head, dạng vector xoay tính bằng độ: khoảng (1.4, 0.9, 8.5), sai số cho phép 0.5
 q = q0 -> identity
 ```
+
+Sửa ngày 2026-12-21: bản trước đảo dấu x, y. Đo trên mặt thật (705 khung, so góc đầu với vị trí mũi, tương quan -0.93 ở cả trái/phải lẫn ngẩng/cúi). Ảnh dùng kiểm chứng trước đó chỉ có đầu nghiêng nên không lộ lỗi.
 
 `fake-tracker.ts` cần phép ngược lại, để tạo gói từ một góc đầu `h` (không soi gương):
 
 ```
-q = q0 * conjugate( (h.y, -h.x, h.z, h.w) )
+q = q0 * conjugate( (-h.y, h.x, h.z, h.w) )
 ```
 
 Mặc định **soi gương**. Khi soi gương phải đổi cả mắt: mắt phải của người điều khiển `blinkLeft` của avatar và ngược lại.

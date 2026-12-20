@@ -14,9 +14,9 @@ function rotationVectorDegrees([x, y, z, w]: Quat): number[] {
 }
 
 describe('đổi hệ trục (mục 4.3)', () => {
-  it('số đo thật cho khoảng (-1.4, -0.9, 8.5) độ', () => {
+  it('số đo thật cho khoảng (1.4, 0.9, 8.5) độ', () => {
     const v = rotationVectorDegrees(headFromQuat(q, q0))
-    const expected = [-1.4, -0.9, 8.5]
+    const expected = [1.4, 0.9, 8.5]
     expected.forEach((e, i) => expect(Math.abs(v[i]! - e)).toBeLessThan(0.5))
   })
 
