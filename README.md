@@ -38,6 +38,15 @@ Không thêm webcam đang dùng cho tracker làm source trong OBS: hai chương 
 
 Phần nghiêng, xoay thân lấy từ [sunya9/vrm-camera](https://github.com/sunya9/vrm-camera) (MIT), xem `src/shared/arm.ts`.
 
+## Bám chân, hiện toàn thân
+
+Bật ô **Bám chân, hiện toàn thân** trong trang control. Khung hình đổi sang toàn thân; tắt thì về nửa thân trên.
+
+- Webcam phải thấy cả người, từ đầu tới bàn chân. Đặt webcam ngang hông, đừng chúc hay ngửa nhiều, không thì chân bị nghiêng theo.
+- Chân nào khuất gối hoặc cổ chân thì chân đó đứng thẳng.
+- Bàn chân thấp nhất luôn chạm sàn, nên ngồi xổm thì nhân vật hạ xuống, nhưng nhảy thì không bay lên.
+- Đứng xa thì mặt nhỏ trong hình, mắt và miệng bám kém hơn khi ngồi gần.
+
 ## Đổi camera
 
 Liệt kê camera, rồi sửa dòng `set CAMERA=0` trong `start.cmd`:

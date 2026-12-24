@@ -39,15 +39,15 @@ export function solveSpine(leftShoulder: Point, rightShoulder: Point) {
   }
 }
 
-const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-const cross = (a: Vec3, b: Vec3): Vec3 => [
+export const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+export const cross = (a: Vec3, b: Vec3): Vec3 => [
   a[1] * b[2] - a[2] * b[1],
   a[2] * b[0] - a[0] * b[2],
   a[0] * b[1] - a[1] * b[0],
 ]
-const scale = (a: Vec3, s: number): Vec3 => [a[0] * s, a[1] * s, a[2] * s]
-const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
-const unit = (a: Vec3): Vec3 => scale(a, 1 / (Math.hypot(...a) || 1))
+export const scale = (a: Vec3, s: number): Vec3 => [a[0] * s, a[1] * s, a[2] * s]
+export const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
+export const unit = (a: Vec3): Vec3 => scale(a, 1 / (Math.hypot(...a) || 1))
 
 export function rotate(q: Quat, v: Vec3): Vec3 {
   const p = multiply(multiply(q, [v[0], v[1], v[2], 0]), conjugate(q))
@@ -55,15 +55,16 @@ export function rotate(q: Quat, v: Vec3): Vec3 {
 }
 
 /** Xoay ngắn nhất đưa hướng `from` tới `to` (cả hai đã chuẩn hóa). */
-function between(from: Vec3, to: Vec3): Quat {
+export function between(from: Vec3, to: Vec3): Quat {
   const d = dot(from, to)
-  if (d < -0.9999) return [0, 1, 0, 0] // ngược hẳn: quay 180 độ quanh trục đứng
+  // Ngược hẳn: quay 180 độ quanh một trục vuông góc với `from` (tay dọc X, chân dọc Y).
+  if (d < -0.9999) return Math.abs(from[1]) > 0.9 ? [1, 0, 0, 0] : [0, 1, 0, 0]
   const [x, y, z] = cross(from, to)
   return normalize([x, y, z, 1 + d])
 }
 
 /** Xoay góc `angle` quanh trục đã chuẩn hóa. */
-function around(axis: Vec3, angle: number): Quat {
+export function around(axis: Vec3, angle: number): Quat {
   const s = Math.sin(angle / 2)
   return [axis[0] * s, axis[1] * s, axis[2] * s, Math.cos(angle / 2)]
 }

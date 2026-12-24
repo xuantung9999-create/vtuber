@@ -15,6 +15,12 @@ export type MotionPose = Angles & {
   rightLower: Quat
   leftHand: Quat
   rightHand: Quat
+  leftThigh: Quat
+  leftShin: Quat
+  leftFoot: Quat
+  rightThigh: Quat
+  rightShin: Quat
+  rightFoot: Quat
   leftFingers: number[] // 15 góc gập, xem HandState
   rightFingers: number[]
   torsoRoll: number // độ
@@ -26,6 +32,7 @@ export type PoseOptions = { mirror: boolean; vrm0: boolean; moveGain: number }
 type CoreBone =
   | 'head' | 'neck' | 'chest' | 'spine'
   | 'leftUpperArm' | 'rightUpperArm' | 'leftLowerArm' | 'rightLowerArm' | 'leftHand' | 'rightHand'
+  | 'leftUpperLeg' | 'rightUpperLeg' | 'leftLowerLeg' | 'rightLowerLeg' | 'leftFoot' | 'rightFoot'
 
 export type AvatarPose = {
   bones: Record<CoreBone, Quat> & Record<string, Quat> // thêm xương ngón tay
@@ -75,6 +82,9 @@ export function toAvatarPose(m: MotionPose, o: PoseOptions): AvatarPose {
   const hands = o.mirror
     ? { l: flip(m.rightHand), r: flip(m.leftHand), lf: m.rightFingers, rf: m.leftFingers }
     : { l: m.leftHand, r: m.rightHand, lf: m.leftFingers, rf: m.rightFingers }
+  const legs = o.mirror
+    ? { lu: flip(m.rightThigh), ll: flip(m.rightShin), lf: flip(m.rightFoot), ru: flip(m.leftThigh), rl: flip(m.leftShin), rf: flip(m.leftFoot) }
+    : { lu: m.leftThigh, ll: m.leftShin, lf: m.leftFoot, ru: m.rightThigh, rl: m.rightShin, rf: m.rightFoot }
   // Góc gập không đổi khi soi gương, chỉ trục gập theo bên của avatar.
   const fingers = [...fingerBones('left', hands.lf), ...fingerBones('right', hands.rf)]
   // VRM 0.x: (x, y, z, w) -> (-x, y, -z, w), áp dụng sau bước soi gương.
@@ -91,6 +101,12 @@ export function toAvatarPose(m: MotionPose, o: PoseOptions): AvatarPose {
       rightLowerArm: fix(arms.rl),
       leftHand: fix(hands.l),
       rightHand: fix(hands.r),
+      leftUpperLeg: fix(legs.lu),
+      leftLowerLeg: fix(legs.ll),
+      leftFoot: fix(legs.lf),
+      rightUpperLeg: fix(legs.ru),
+      rightLowerLeg: fix(legs.rl),
+      rightFoot: fix(legs.rf),
       ...Object.fromEntries(fingers.map(([name, q]) => [name, fix(q)])),
     },
     position: [limit(m.dx * o.moveGain) * side, limit(m.dy * o.moveGain)],

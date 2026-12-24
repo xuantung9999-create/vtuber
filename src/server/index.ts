@@ -114,6 +114,7 @@ const status = (): ServerMessage => ({
     tracking: state.tracking,
     calibrated: config.calibration !== null,
     body: body !== null,
+    legs: !!(body?.leftLeg || body?.rightLeg),
     models: models(),
   },
 })
@@ -171,12 +172,22 @@ function setBody(next: BodyState | null) {
   broadcast({ type: 'state', state })
 }
 
+/** Bỏ phần tay hoặc chân mà người dùng đã tắt. */
+function selectBody(next: BodyState | null): BodyState | null {
+  if (!next || !(config.body || config.legs)) return null
+  return {
+    ...next,
+    ...(config.body ? {} : { left: null, right: null }),
+    ...(config.legs ? {} : { leftLeg: null, rightLeg: null }),
+  }
+}
+
 const bodyUdp = createSocket('udp4')
 bodyUdp.on('message', (data) => {
   const packet = parseBodyPacket(data)
   if (!packet) return
   lastBodyAt = performance.now()
-  setBody(config.body ? toBodyState(packet) : null)
+  setBody(selectBody(toBodyState(packet)))
 })
 
 // Mất mặt thì tracker không gửi gì, nên phải tự phát hiện.

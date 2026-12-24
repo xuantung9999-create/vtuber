@@ -5,6 +5,7 @@ export const DEFAULT_CONFIG: Config = {
   model: 'VRM1_Constraint_Twist_Sample.vrm',
   mirror: true,
   body: true,
+  legs: false,
   timeoutMs: 500,
   eyeClosed: 0.2,
   eyeOpen: 0.8,
@@ -47,6 +48,7 @@ export function mergeConfig(base: Config, patch: unknown): Config {
   }
   if (typeof p.mirror === 'boolean') next.mirror = p.mirror
   if (typeof p.body === 'boolean') next.body = p.body
+  if (typeof p.legs === 'boolean') next.legs = p.legs
   if (typeof p.model === 'string' && /^[\w.-]+\.vrm$/i.test(p.model)) next.model = p.model
   if (p.calibration === null || isCalibration(p.calibration)) next.calibration = p.calibration
   return next

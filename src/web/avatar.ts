@@ -27,6 +27,8 @@ export function createAvatar(canvas: HTMLCanvasElement, pixelRatio: number, onNo
   let face: FaceState | null = null
   let vrm: VRM | null = null
   let loadedModel = ''
+  let headHeight = 0 // của tư thế gốc, mét
+  let soles: { node: THREE.Object3D; rest: number }[] = [] // bàn chân, mũi chân và độ cao gốc
   const animate = createAnimator()
 
   async function load(model: string) {
@@ -47,7 +49,8 @@ export function createAvatar(canvas: HTMLCanvasElement, pixelRatio: number, onNo
       }
       vrm = next
       scene.add(vrm.scene)
-      frame(vrm)
+      measure(vrm)
+      frame()
       const has = (name: string) => !!next.expressionManager?.getExpression(name)
       const missing = [
         !has('aa') && 'aa (miệng)',
@@ -61,12 +64,22 @@ export function createAvatar(canvas: HTMLCanvasElement, pixelRatio: number, onNo
     }
   }
 
-  /** Khung nửa thân trên, tính từ vị trí thật của xương head. */
-  function frame(model: VRM) {
+  const heightOf = (node: THREE.Object3D) => node.getWorldPosition(new THREE.Vector3()).y
+
+  /** Đo tư thế gốc ngay sau khi tải, trước khi xoay xương nào. */
+  function measure(model: VRM) {
     model.scene.updateMatrixWorld(true)
-    const head = model.humanoid.getRawBoneNode('head')!.getWorldPosition(new THREE.Vector3())
-    const height = head.y * 0.6
-    const centerY = head.y + height * 0.42 - height / 2
+    headHeight = heightOf(model.humanoid.getRawBoneNode('head')!)
+    soles = (['leftFoot', 'rightFoot', 'leftToes', 'rightToes'] as const).flatMap((name) => {
+      const node = model.humanoid.getNormalizedBoneNode(name)
+      return node ? [{ node, rest: heightOf(node) }] : []
+    })
+  }
+
+  /** Nửa thân trên, hoặc toàn thân khi bám chân. Tính từ độ cao thật của xương head. */
+  function frame() {
+    const height = headHeight * (config.legs ? 1.4 : 0.6)
+    const centerY = config.legs ? headHeight * 0.6 : headHeight + height * 0.42 - height / 2
     const distance = height / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2))
     camera.position.set(0, centerY, distance)
     camera.lookAt(0, centerY, 0)
@@ -76,7 +89,14 @@ export function createAvatar(canvas: HTMLCanvasElement, pixelRatio: number, onNo
     for (const [name, q] of Object.entries(pose.bones)) {
       model.humanoid.getNormalizedBoneNode(name as VRMHumanBoneName)?.quaternion.set(...q)
     }
-    model.scene.position.set(pose.position[0], pose.position[1], 0)
+    if (config.legs) {
+      // Hông không có vị trí thật, nên giữ bàn chân thấp nhất chạm sàn: ngồi xổm thì người hạ xuống.
+      model.scene.position.set(pose.position[0], 0, 0)
+      const lowest = Math.min(...soles.map(({ node, rest }) => heightOf(node) - rest))
+      if (Number.isFinite(lowest)) model.scene.position.y = -lowest
+    } else {
+      model.scene.position.set(pose.position[0], pose.position[1], 0)
+    }
     const expressions = model.expressionManager
     if (!expressions) return
     if (expressions.getExpression('blinkLeft') && expressions.getExpression('blinkRight')) {
@@ -116,7 +136,9 @@ export function createAvatar(canvas: HTMLCanvasElement, pixelRatio: number, onNo
 
   return {
     setConfig(next: Config) {
+      const reframe = next.legs !== config.legs
       config = next
+      if (reframe && vrm) frame()
       if (next.model !== loadedModel) void load(next.model)
     },
     setState(next: FaceState) {

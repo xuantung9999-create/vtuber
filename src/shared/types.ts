@@ -16,9 +16,12 @@ export type FaceState = {
 /** fingers: độ gập (radian), 5 ngón x 3 khớp: cái, trỏ, giữa, áp út, út. */
 export type HandState = { wrist: Quat; fingers: number[] }
 export type ArmState = { upper: Quat; lower: Quat; hand: HandState | null } // xương VRM 1.0
+export type LegState = { upper: Quat; lower: Quat; foot: Quat }
 export type BodyState = {
   left: ArmState | null // của người thật; null khi không thấy khuỷu tay
   right: ArmState | null
+  leftLeg: LegState | null // null khi không thấy đủ hông, gối, cổ chân
+  rightLeg: LegState | null
   torsoRoll: number // độ
   torsoYaw: number
 }
@@ -29,6 +32,7 @@ export type Config = {
   model: string
   mirror: boolean
   body: boolean
+  legs: boolean // bám chân và hiện toàn thân
   timeoutMs: number
   eyeClosed: number
   eyeOpen: number
@@ -46,6 +50,7 @@ export type ServerStatus = {
   tracking: boolean
   calibrated: boolean
   body: boolean
+  legs: boolean // đang thấy ít nhất một chân
   models: string[]
 }
 

@@ -20,6 +20,8 @@ export function createAnimator() {
     leftUpper: [0, 0, -0.565, 0.825], leftLower: [0, 0, 0, 1],
     rightUpper: [0, 0, 0.565, 0.825], rightLower: [0, 0, 0, 1], torsoRoll: 0, torsoYaw: 0,
     leftHand: [0, 0, 0, 1], rightHand: [0, 0, 0, 1],
+    leftThigh: [0, 0, 0, 1], leftShin: [0, 0, 0, 1], leftFoot: [0, 0, 0, 1],
+    rightThigh: [0, 0, 0, 1], rightShin: [0, 0, 0, 1], rightFoot: [0, 0, 0, 1],
     leftFingers: Array<number>(15).fill(RELAXED_CURL), rightFingers: Array<number>(15).fill(RELAXED_CURL),
   }
   let follow = 0 // 0 = nghỉ, 1 = đang bám mặt
@@ -61,25 +63,31 @@ export function createAnimator() {
     }
     pose.mouth += (target.mouth - pose.mouth) * faceK
 
-    // Không thấy tay thì hạ về tư thế nghỉ.
+    // Không thấy tay, chân thì hạ về tư thế nghỉ.
     const body = face?.body
     const armK = smoothing(body ? ARM_SPEED : REST_SPEED, delta)
     const rest = (z: number): Quat => [0, 0, Math.sin(z / 2), Math.cos(z / 2)]
     const straight: Quat = [0, 0, 0, 1]
-    const arms = {
+    const limbs = {
       leftUpper: body?.left?.upper ?? rest(-config.armAngle),
       leftLower: body?.left?.lower ?? straight,
       rightUpper: body?.right?.upper ?? rest(config.armAngle),
       rightLower: body?.right?.lower ?? straight,
       leftHand: body?.left?.hand?.wrist ?? straight,
       rightHand: body?.right?.hand?.wrist ?? straight,
+      leftThigh: body?.leftLeg?.upper ?? straight,
+      leftShin: body?.leftLeg?.lower ?? straight,
+      leftFoot: body?.leftLeg?.foot ?? straight,
+      rightThigh: body?.rightLeg?.upper ?? straight,
+      rightShin: body?.rightLeg?.lower ?? straight,
+      rightFoot: body?.rightLeg?.foot ?? straight,
     }
     const handK = smoothing(body ? ARM_SPEED * 1.5 : REST_SPEED, delta)
     for (const side of ['left', 'right'] as const) {
       const curls = body?.[side]?.hand?.fingers
       pose[`${side}Fingers`] = pose[`${side}Fingers`].map((v, i) => v + ((curls?.[i] ?? RELAXED_CURL) - v) * handK)
     }
-    for (const key of Object.keys(arms) as (keyof typeof arms)[]) pose[key] = blend(pose[key], arms[key], armK)
+    for (const key of Object.keys(limbs) as (keyof typeof limbs)[]) pose[key] = blend(pose[key], limbs[key], armK)
     pose.torsoRoll += ((body?.torsoRoll ?? 0) - pose.torsoRoll) * armK
     pose.torsoYaw += ((body?.torsoYaw ?? 0) - pose.torsoYaw) * armK
     pose.breath = Math.sin(time * Math.PI * 0.5) * 0.02 * (1 - follow)

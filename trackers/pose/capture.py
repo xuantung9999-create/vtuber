@@ -1,7 +1,7 @@
 """Doc webcam mot lan, chia hinh cho hai bo bam:
 
   - facetracker.py cua OpenSeeFace (khong sua), nhan hinh qua stdin (--raw-rgb)
-  - MediaPipe Pose o day, gui 6 diem vai/khuyu/co tay qua UDP 11574
+  - MediaPipe Pose o day, gui 16 diem vai/khuyu/co tay/hong/chan qua UDP 11574
 
 Khong luu hay gui hinh di dau.
 """
@@ -26,7 +26,8 @@ HAND_MODEL = ROOT / "vendor" / "hand_landmarker.task"
 HAND_NEAR = 0.2  # ban tay cach co tay cua pose xa hon the (tinh theo chieu cao hinh) thi bo
 WIDTH, HEIGHT, FPS = 640, 360, 30
 POSE_INTERVAL = 1 / 12  # tay khong can nhanh nhu mat; chay du 30 lan/giay lam bam mat tut fps
-POINTS = (11, 12, 13, 14, 15, 16)  # vai, khuyu, co tay: trai roi phai cua nguoi that
+# vai, khuyu, co tay, hong, goi, co chan, got, mui chan: trai roi phai cua nguoi that
+POINTS = tuple(range(11, 17)) + tuple(range(23, 33))
 
 
 class Latest:
@@ -153,7 +154,7 @@ def main():
     ]
     for thread in threads:
         thread.start()
-    print(f"Camera {args.camera}: bam mat va tay. Dong cua so de dung.", flush=True)
+    print(f"Camera {args.camera}: bam mat, tay va chan. Dong cua so de dung.", flush=True)
 
     failures = 0
     try:

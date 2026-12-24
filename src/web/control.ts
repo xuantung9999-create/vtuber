@@ -20,6 +20,7 @@ const statusLine = $('status')
 const model = $<HTMLSelectElement>('model')
 const mirror = $<HTMLInputElement>('mirror')
 const body = $<HTMLInputElement>('body')
+const legs = $<HTMLInputElement>('legs')
 
 const avatar = createAvatar($<HTMLCanvasElement>('avatar'), window.devicePixelRatio, (text) => {
   $('notice').textContent = text
@@ -45,6 +46,7 @@ function showConfig(config: Config) {
   }
   mirror.checked = config.mirror
   body.checked = config.body
+  legs.checked = config.legs
   model.value = config.model
   model.dataset.current = config.model
 }
@@ -54,6 +56,7 @@ function showStatus(status: ServerStatus) {
     ? `Đang bám mặt · ${status.packetsPerSec} gói/giây${status.calibrated ? '' : ' · CHƯA hiệu chỉnh'}`
     : 'Không thấy mặt (tracker tắt hoặc mặt ngoài khung hình)'
   if (status.body) statusLine.textContent += ' · thấy vai'
+  if (legs.checked) statusLine.textContent += status.legs ? ' · thấy chân' : ' · CHƯA thấy chân (lùi ra xa webcam)'
   if (model.options.length !== status.models.length) {
     model.replaceChildren(...status.models.map((name) => new Option(name, name)))
     model.value = model.dataset.current ?? ''
@@ -83,4 +86,5 @@ const send = connect({
 model.addEventListener('change', () => send({ type: 'setConfig', patch: { model: model.value } }))
 mirror.addEventListener('change', () => send({ type: 'setConfig', patch: { mirror: mirror.checked } }))
 body.addEventListener('change', () => send({ type: 'setConfig', patch: { body: body.checked } }))
+legs.addEventListener('change', () => send({ type: 'setConfig', patch: { legs: legs.checked } }))
 $('calibrate').addEventListener('click', () => send({ type: 'calibrate' }))
