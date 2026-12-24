@@ -25,7 +25,8 @@ MODEL = ROOT / "vendor" / "pose_landmarker_full.task"
 HAND_MODEL = ROOT / "vendor" / "hand_landmarker.task"
 HAND_NEAR = 0.2  # ban tay cach co tay cua pose xa hon the (tinh theo chieu cao hinh) thi bo
 WIDTH, HEIGHT, FPS = 640, 360, 30
-POSE_INTERVAL = 1 / 12  # tay khong can nhanh nhu mat; chay du 30 lan/giay lam bam mat tut fps
+POSE_INTERVAL = 1 / 20  # chay du 30 lan/giay tung lam bam mat tut fps
+REPORT_SECONDS = 5
 # vai, khuyu, co tay, hong, goi, co chan, got, mui chan: trai roi phai cua nguoi that
 POINTS = tuple(range(11, 17)) + tuple(range(23, 33))
 
@@ -87,7 +88,7 @@ def match_hands(result, points, aspect):
     return hands
 
 
-def track_pose(latest):
+def track_pose(latest, counts):
     hand_options = vision.HandLandmarkerOptions(
         base_options=BaseOptions(model_asset_path=str(HAND_MODEL)),
         running_mode=vision.RunningMode.VIDEO,
@@ -113,6 +114,7 @@ def track_pose(latest):
             last_ms = max(last_ms + 1, int(time.monotonic() * 1000))
             image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
             result = landmarker.detect_for_video(image, last_ms)
+            counts["pose"] += 1
             if not result.pose_landmarks:
                 continue
             marks = result.pose_landmarks[0]
@@ -148,15 +150,17 @@ def main():
         stdin=subprocess.PIPE,
     )
     latest = Latest()
+    counts = {"camera": 0, "pose": 0}
     threads = [
         threading.Thread(target=feed_face_tracker, args=(latest, face), daemon=True),
-        threading.Thread(target=track_pose, args=(latest,), daemon=True),
+        threading.Thread(target=track_pose, args=(latest, counts), daemon=True),
     ]
     for thread in threads:
         thread.start()
     print(f"Camera {args.camera}: bam mat, tay va chan. Dong cua so de dung.", flush=True)
 
     failures = 0
+    report_at = time.monotonic()
     try:
         while not latest.closed and face.poll() is None and all(t.is_alive() for t in threads):
             ok, frame = camera.read()
@@ -171,6 +175,12 @@ def main():
             if frame.shape[1] != WIDTH or frame.shape[0] != HEIGHT:
                 frame = cv2.resize(frame, (WIDTH, HEIGHT))
             latest.put(frame)
+            counts["camera"] += 1
+            elapsed = time.monotonic() - report_at
+            if elapsed >= REPORT_SECONDS:
+                print(f"webcam {counts['camera'] / elapsed:.0f} fps, tay chan {counts['pose'] / elapsed:.0f} lan/giay", flush=True)
+                counts.update(camera=0, pose=0)
+                report_at = time.monotonic()
     except KeyboardInterrupt:
         pass
     finally:

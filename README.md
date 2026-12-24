@@ -45,6 +45,7 @@ Bật ô **Bám chân, hiện toàn thân** trong trang control. Khung hình đ�
 - Webcam phải thấy cả người, từ đầu tới bàn chân. Đặt webcam ngang hông, đừng chúc hay ngửa nhiều, không thì chân bị nghiêng theo.
 - Chân nào khuất gối hoặc cổ chân thì chân đó đứng thẳng.
 - Bàn chân thấp nhất luôn chạm sàn, nên ngồi xổm thì nhân vật hạ xuống, nhưng nhảy thì không bay lên.
+- Phòng tối thì webcam tự giảm fps, nhân vật cử động giật: bật thêm đèn. Cửa sổ tracker in fps thật mỗi 5 giây, nên gần 30.
 - Đứng xa thì mặt nhỏ trong hình, mắt và miệng bám kém hơn khi ngồi gần.
 
 ## Đổi camera
